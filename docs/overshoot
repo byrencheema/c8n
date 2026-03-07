@@ -1,0 +1,1587 @@
+
+# Overshoot Documentation — JavaScript SDK
+# Generated from docs.overshoot.ai — 2026-03-07
+
+============================================================
+Page: /index
+============================================================
+
+# Overshoot SDK
+
+Run any Vision Language Model on live video. Point a video source, describe what you want in plain English, and get results in real-time.
+
+![How Overshoot works](/how-it-works.gif)
+
+1. Point Overshoot at a video source (camera, video file, screen, HLS, RTSP, or LiveKit)
+2. Tell it what you want in plain English
+3. Get results continuously as the video plays — as fast as 200ms
+
+## Get Started
+
+    npm install overshoot — browser and Node.js
+
+## Quick Example
+
+```typescript
+
+const vision = new RealtimeVision({
+  apiKey: 'your-api-key',
+  model: 'Qwen/Qwen3.5-9B',
+  prompt: 'Read any visible text',
+  source: { type: 'camera', cameraFacing: 'environment' },
+  onResult: (result) => console.log(result.result)
+})
+
+await vision.start()
+```
+
+Get your API key at [platform.overshoot.ai/api-keys](https://platform.overshoot.ai/api-keys).
+
+## What People Build with Overshoot
+
+Overshoot connects any video source to any vision model and streams results back in real-time. You describe what you want in plain English — the prompt is the program.
+
+- **OCR on camera feeds** — read text, signs, labels, documents
+- **Accessibility** — real-time scene description for blind and low vision users
+- **Security and monitoring** — detect events, people, anomalies on RTSP/HLS cameras
+- **Sports and fitness** — analyze form, count reps, commentate live action
+- **Robotics and computer use** — agents that see and act on screen or camera input
+- **Retail analytics** — count customers, track inventory, monitor displays
+- **Structured data extraction** — pull JSON from video with `outputSchema`
+
+Results arrive continuously as the video plays, as fast as 200ms.
+
+## Core Concepts
+
+    How video is analyzed
+
+    What you get back from each inference
+
+    What affects speed and how to optimize
+
+    Available models and status
+
+    Raw HTTP endpoints
+
+============================================================
+Page: /quick-start
+============================================================
+
+# Quick Start
+
+## Install
+
+```bash
+npm install overshoot
+```
+
+## Get an API Key
+
+Get your API key at [platform.overshoot.ai/api-keys](https://platform.overshoot.ai/api-keys).
+
+## Basic Usage
+
+```typescript
+
+const vision = new RealtimeVision({
+  apiKey: 'your-api-key',
+  model: 'Qwen/Qwen3.5-9B',
+  prompt: 'Read any visible text',
+  source: { type: 'camera', cameraFacing: 'environment' },
+  onResult: (result) => {
+    console.log(result.result)
+  }
+})
+
+await vision.start()   // starts the camera and begins processing
+await vision.stop()    // stops everything
+```
+
+## Using a Video File
+
+```typescript
+const vision = new RealtimeVision({
+  apiKey: 'your-api-key',
+  model: 'Qwen/Qwen3.5-9B',
+  prompt: 'Describe what you see',
+  source: { type: 'video', file: videoFile },
+  onResult: (result) => {
+    console.log(result.result)
+  }
+})
+
+await vision.start()
+```
+
+Results arrive continuously as the video plays.
+
+## Next Steps
+
+- **JavaScript SDK:** [Video sources](/js/video-sources), [Configuration](/js/configuration), [Error handling](/js/error-handling)
+
+- **Concepts:** [Processing modes](/processing-modes), [Output format](/output), [Models](/models)
+
+============================================================
+Page: /js
+============================================================
+
+# JavaScript SDK
+
+The Overshoot JavaScript SDK lets you run Vision Language Models on live video directly from the browser.
+
+## Install
+
+```bash
+npm install overshoot
+```
+
+## Get an API Key
+
+Get your API key at [platform.overshoot.ai/api-keys](https://platform.overshoot.ai/api-keys).
+
+## Basic Usage
+
+The main class is `RealtimeVision`. Point it at a video source, provide a prompt, and receive results through the `onResult` callback.
+
+```typescript
+
+const vision = new RealtimeVision({
+  apiKey: 'your-api-key',
+  model: 'Qwen/Qwen3.5-9B',
+  prompt: 'Read any visible text',
+  source: { type: 'camera', cameraFacing: 'environment' },
+  onResult: (result) => {
+    console.log(result.result)
+  }
+})
+
+await vision.start()
+await vision.stop()
+```
+
+## Using a Video File
+
+```typescript
+
+const vision = new RealtimeVision({
+  apiKey: 'your-api-key',
+  model: 'Qwen/Qwen3.5-9B',
+  prompt: 'Describe what you see',
+  source: { type: 'video', file: videoFile },
+  onResult: (result) => {
+    console.log(result.result)
+  }
+})
+
+await vision.start()
+await vision.stop()
+```
+
+Results arrive continuously as the video plays.
+
+## Next Steps
+
+============================================================
+Page: /js/video-sources
+============================================================
+
+# Video Sources
+
+The JavaScript SDK supports five video input sources. All source types use [native LiveKit transport](/transport) under the hood for reliable connectivity.
+
+## Source Types
+
+| Source | Config | Requires User Gesture | Notes |
+|--------|--------|-----------------------|-------|
+| Camera | `{ type: 'camera', cameraFacing: 'user' \| 'environment' }` | Yes (permission prompt) | Default source. Uses `getUserMedia`. |
+| Video file | `{ type: 'video', file: videoFile }` | No | From `<input type="file">`. Loops continuously. |
+| Screen sharing | `{ type: 'screen' }` | Yes (picker prompt) | Desktop browsers only. Uses `getDisplayMedia`. |
+| HLS | `{ type: 'hls', url: '...' }` | No | Adaptive bitrate via hls.js. |
+| LiveKit | `{ type: 'livekit', url: 'wss://...', token: '...' }` | No | Bring your own LiveKit infrastructure. |
+
+## Camera
+
+The default source. Uses the browser `getUserMedia` API to capture from the device camera.
+
+```typescript
+const vision = new RealtimeVision({
+  apiKey: 'your-api-key',
+  model: 'Qwen/Qwen3.5-9B',
+  prompt: 'Read any visible text',
+  source: { type: 'camera', cameraFacing: 'user' },
+  onResult: (result) => {
+    console.log(result.result)
+  }
+})
+```
+
+Set `cameraFacing` to `'environment'` for the rear camera or `'user'` for the front camera. The browser will ask the user for permission the first time.
+
+## Video File
+
+Play a video file from an `<input type="file">` element. The video loops continuously until you call `stop()`.
+
+```typescript
+const vision = new RealtimeVision({
+  apiKey: 'your-api-key',
+  model: 'Qwen/Qwen3.5-9B',
+  prompt: 'Describe what you see',
+  source: { type: 'video', file: videoFile },
+  onResult: (result) => {
+    console.log(result.result)
+  }
+})
+```
+
+## Screen Sharing
+
+**Desktop browsers only.** Captures the user's screen for real-time analysis. Useful for computer use agents and accessibility tools.
+
+```typescript
+const vision = new RealtimeVision({
+  apiKey: 'your-api-key',
+  model: 'Qwen/Qwen3.5-9B',
+  prompt: 'Read all visible text on the screen',
+  source: { type: 'screen' },
+  onResult: (result) => {
+    console.log(result.result)
+  }
+})
+
+await vision.start()  // Browser prompts user to select screen/window
+```
+
+**Browser support:** Requires the `getDisplayMedia` API -- Chrome 72+, Firefox 66+, Safari 13+, and Edge 79+.
+
+When the user clicks "Stop Sharing" in the browser chrome, the stream automatically stops and triggers the `onError` callback.
+
+## HLS Stream
+
+Stream from any HLS (HTTP Live Streaming) URL. Works with live broadcasts, IPTV feeds, or any HLS-compatible source.
+
+```typescript
+const vision = new RealtimeVision({
+  apiKey: 'your-api-key',
+  model: 'Qwen/Qwen3.5-9B',
+  prompt: 'Describe what you see',
+  source: { type: 'hls', url: 'https://example.com/stream.m3u8' },
+  onResult: (result) => {
+    console.log(result.result)
+  }
+})
+```
+
+The SDK uses [hls.js](https://github.com/video-dev/hls.js) for adaptive bitrate playback.
+
+## LiveKit (User-Managed)
+
+For users who run their own LiveKit infrastructure. You provide your own room credentials, and the SDK connects to your LiveKit server.
+
+```typescript
+const vision = new RealtimeVision({
+  apiKey: 'your-api-key',
+  model: 'Qwen/Qwen3.5-9B',
+  prompt: 'Describe what you see',
+  source: {
+    type: 'livekit',
+    url: 'wss://your-livekit-server.example.com',
+    token: 'your-livekit-token'
+  },
+  onResult: (result) => {
+    console.log(result.result)
+  }
+})
+```
+
+With a LiveKit source, you are responsible for publishing video to the room. The `getMediaStream()` method returns `null` for LiveKit sources.
+
+> **Most users don't need this.** The SDK already uses LiveKit natively for all other source types, with automatic reconnection and token refresh. See [Transport & Connectivity](/transport) for details.
+
+============================================================
+Page: /js/configuration
+============================================================
+
+# Configuration
+
+Most apps only need a few options:
+
+- **`apiKey`** -- your secret key from Overshoot. Get one at [platform.overshoot.ai/api-keys](https://platform.overshoot.ai/api-keys).
+- **`prompt`** -- what you want the AI to do.
+- **`source`** -- where the video comes from (`camera` by default, or a `video` file). See [Video Sources](/js/video-sources).
+- **`model`** -- the model to use. See [Models](/models).
+- **`onResult`** -- callback that receives results.
+
+```typescript
+
+const vision = new RealtimeVision({
+  apiKey: 'your-api-key',
+  model: 'Qwen/Qwen3.5-9B',
+  prompt: 'Read any visible text',
+  source: { type: 'camera', cameraFacing: 'environment' },
+  onResult: (result) => {
+    console.log(result.result)
+  }
+})
+```
+
+## Updating the Prompt
+
+You can change the prompt while the stream is running. This is useful when you want to ask different questions about the video without restarting.
+
+```typescript
+vision.updatePrompt('Count the number of people')
+```
+
+The next result will use the new prompt.
+
+## Max Output Tokens
+
+Use `maxOutputTokens` to cap how many tokens the model generates per inference. This is useful when you only need short responses (e.g., a single word or a small JSON object).
+
+```typescript
+const vision = new RealtimeVision({
+  apiKey: 'your-api-key',
+  model: 'Qwen/Qwen3.5-9B',
+  prompt: 'Is there a person? Answer yes or no.',
+  source: { type: 'camera', cameraFacing: 'environment' },
+  mode: 'frame',
+  frameProcessing: { interval_seconds: 0.5 },
+  maxOutputTokens: 10,
+  onResult: (result) => {
+    console.log(result.result)
+  }
+})
+```
+
+If you don't set `maxOutputTokens`, the server automatically picks the optimal value based on your processing interval. The default rate limit is **128 effective tokens per second** per stream -- if you need more, reach out at **founders@overshoot.ai**.
+
+If output gets truncated, the result's `finish_reason` will be `"length"` -- see [Output](/output#finish-reason).
+
+> For the full breakdown of how token limits work, including the formula, reference table, and examples, see [Output Token Limits](/output-tokens).
+
+## Processing Parameters
+
+The SDK supports two processing modes: **frame mode** (default, analyzes individual frames as static images) and **clip mode** (analyzes video clips with temporal context). For detailed information about choosing the right mode, see [Processing Modes](/processing-modes).
+
+### Quick Reference
+
+**Frame mode** (default) -- for static image analysis:
+
+```typescript
+const vision = new RealtimeVision({
+  apiKey: 'your-api-key',
+  model: 'Qwen/Qwen3.5-9B',
+  prompt: 'Read all visible text',
+  source: { type: 'camera', cameraFacing: 'environment' },
+  mode: 'frame',
+  frameProcessing: {
+    interval_seconds: 0.5  // Capture a frame every 0.5 seconds (default)
+  },
+  onResult: (result) => {
+    console.log(result.result)
+  }
+})
+```
+
+**Clip mode** -- for motion and temporal understanding:
+
+```typescript
+const vision = new RealtimeVision({
+  apiKey: 'your-api-key',
+  model: 'Qwen/Qwen3.5-9B',
+  prompt: 'Describe what the person is doing',
+  source: { type: 'camera', cameraFacing: 'environment' },
+  mode: 'clip',
+  clipProcessing: {
+    clip_length_seconds: 1,    // Duration of each clip
+    delay_seconds: 1,          // Time between results
+    target_fps: 6              // Frames per second to sample (1-30)
+  },
+  onResult: (result) => {
+    console.log(result.result)
+  }
+})
+```
+
+### Deprecated Parameters
+
+> `fps` and `sampling_ratio` are deprecated -- use `target_fps` instead. The `processing` parameter is also deprecated in favor of `clipProcessing` and `frameProcessing`. This is a JS SDK naming change; the API wire format still uses `processing`.
+
+## Processing Visualization
+
+Play with the sliders below to see how processing parameters affect frame sampling.
+
+============================================================
+Page: /js/error-handling
+============================================================
+
+# Error Handling
+
+The JavaScript SDK provides typed error classes and an `onError` callback to handle failures gracefully.
+
+## The `onError` Callback
+
+Pass `onError` when creating a stream to catch errors during the stream lifecycle:
+
+```typescript
+const vision = new RealtimeVision({
+  apiKey: 'your-api-key',
+  model: 'Qwen/Qwen3.5-9B',
+  prompt: 'Read any visible text',
+  source: { type: 'camera', cameraFacing: 'environment' },
+  onResult: (result) => {
+    console.log(result.result)
+  },
+  onError: (error) => {
+    console.error('Stream error:', error.message)
+
+    if (error.name === 'UnauthorizedError') {
+      // Invalid or revoked API key
+    } else if (error.name === 'InsufficientCreditsError') {
+      // Out of credits -- top up at platform.overshoot.ai
+    } else if (error.name === 'NetworkError') {
+      // Connection lost
+    }
+  }
+})
+```
+
+If you don't provide `onError`, errors are logged to the console.
+
+## Error Classes
+
+All errors extend `ApiError`, which extends the standard `Error`:
+
+```typescript
+class ApiError extends Error {
+  statusCode?: number
+  requestId?: string
+  details?: any
+}
+```
+
+| Error Class | HTTP Status | When It Happens |
+|-------------|-------------|-----------------|
+| `UnauthorizedError` | 401 | Invalid or revoked API key. Get one at [platform.overshoot.ai/api-keys](https://platform.overshoot.ai/api-keys). |
+| `ValidationError` | 400 / 422 | Invalid configuration or parameters (e.g., `clip_length_seconds` out of range, [token rate too high](/output-tokens)). |
+| `InsufficientCreditsError` | 402 | Out of credits. Top up at [platform.overshoot.ai](https://platform.overshoot.ai). |
+| `NotFoundError` | 404 | Stream not found (e.g., already closed or expired). |
+| `NetworkError` | -- | Connection lost, DNS failure, timeout. |
+| `ServerError` | 500+ | Server-side error. |
+
+### Additional HTTP Status Codes
+
+These are returned by the API and surfaced through the error classes:
+
+| Status | Meaning |
+|--------|---------|
+| 402 | Insufficient credits -- top up at [platform.overshoot.ai](https://platform.overshoot.ai) |
+| 429 | Too many concurrent streams (max 5 per API key) |
+
+## Fatal vs Non-Fatal Errors
+
+**Fatal errors** stop the stream. After a fatal error, you need to create a new stream:
+
+- Keepalive failure (stream lease expired)
+- WebSocket connection error
+- Transport connection loss
+- Server-initiated closure
+- Insufficient credits (402 during keepalive)
+
+**Non-fatal errors** are reported through `onError` but the stream keeps running:
+
+- WebSocket message parse errors
+- Individual inference failures (reported in `result.ok` / `result.error`)
+
+For conceptual details on error categories, see [Error Handling](/error-handling).
+
+## Checking Results for Errors
+
+Individual inference calls can fail without stopping the stream. Always check `result.ok`:
+
+```typescript
+onResult: (result) => {
+  if (!result.ok) {
+    console.warn('Inference failed:', result.error)
+    return
+  }
+  console.log(result.result)
+}
+```
+
+See [Output](/output) for the full result object.
+
+============================================================
+Page: /processing-modes
+============================================================
+
+# Processing Modes
+
+> For SDK-specific configuration, see [JavaScript SDK](/js/configuration) or [Python SDK](/python/configuration).
+
+The Overshoot SDK supports two processing modes that determine how video frames are analyzed:
+
+- **Frame Mode** (default): Analyzes individual frames as static images — ideal for reading text, detecting objects, or analyzing still content
+- **Clip Mode**: Analyzes short video clips with temporal context — ideal for understanding motion, actions, and events
+
+## Clip Mode
+
+Clip mode bundles multiple frames into short video clips before sending them to the AI. This gives the model temporal context to understand motion and events.
+
+**Best for:**
+- Sports and fitness form analysis
+- Action recognition and event detection
+- Gesture recognition
+- Video content understanding
+- Anything requiring motion or temporal context
+
+```typescript
+const vision = new RealtimeVision({
+  apiKey: 'your-api-key', // Get yours at platform.overshoot.ai/api-keys
+  model: 'Qwen/Qwen3.5-9B',
+  prompt: 'Describe what the person is doing',
+  source: { type: 'camera', cameraFacing: 'environment' },
+  mode: 'clip',
+  clipProcessing: {
+    clip_length_seconds: 1.0,    // Duration of each clip
+    delay_seconds: 1.0,           // Time between results
+    target_fps: 6                  // Frames per second to sample (1-30)
+  },
+  onResult: (result) => {
+    console.log(result.result)
+  }
+})
+```
+
+### Clip Processing Parameters
+
+- **`target_fps`** (1-30, default: 6): How many frames per second the server samples from the video stream. Must satisfy `target_fps × clip_length_seconds >= 3` (at least 3 frames per clip).
+- **`clip_length_seconds`** (0.1-60, default: 0.5): How long each video clip is. Longer clips give more context but take longer to process.
+- **`delay_seconds`** (0-60, default: 0.5): How often you get a new result. Smaller delays mean more frequent updates.
+
+> **Note (JS SDK):** `fps`, `sampling_ratio`, and the `processing` parameter are deprecated in the JavaScript SDK — use `target_fps` and `clipProcessing`/`frameProcessing` instead. The API wire format still uses `processing` as the field name.
+
+## Frame Mode
+
+Frame mode captures and analyzes individual frames at regular intervals. Each frame is treated as a static image with no temporal context.
+
+**Best for:**
+- Reading text, signs, and labels
+- Document scanning and OCR
+- Object detection in static scenes
+- QR code and barcode scanning
+- Analyzing dashboards or monitoring displays
+
+```typescript
+const vision = new RealtimeVision({
+  apiKey: 'your-api-key', // Get yours at platform.overshoot.ai/api-keys
+  model: 'Qwen/Qwen3.5-9B',
+  prompt: 'Read all visible text',
+  source: { type: 'camera', cameraFacing: 'environment' },
+  mode: 'frame',
+  frameProcessing: {
+    interval_seconds: 2.0  // Capture and analyze a frame every 2 seconds
+  },
+  onResult: (result) => {
+    console.log(result.result)
+  }
+})
+```
+
+### Frame Processing Parameters
+
+- **`interval_seconds`** (0.1-60, default: 0.5): How often to capture and analyze a frame. Shorter intervals give more frequent results but use more resources.
+
+## Choosing the Right Mode
+
+| Use Case | Mode | Why |
+|----------|------|-----|
+| Read text from camera | Frame | Text doesn't require motion context |
+| Analyze workout form | Clip | Need to see movement over time |
+| Detect gestures | Clip | Gestures are temporal actions |
+| Read document | Frame | Static image, faster and cheaper |
+| Analyze sports action | Clip | Need temporal context for actions |
+
+> **Trade-off:** Frame mode is faster and cheaper but can't understand motion. Clip mode understands temporal events but uses more bandwidth and compute.
+
+> **Note:** Your processing interval also determines how many output tokens the model can produce per request. Shorter intervals mean shorter allowed responses. See [Output Token Limits](/output-tokens) for the full breakdown.
+
+============================================================
+Page: /output
+============================================================
+
+# Output
+
+Every time the AI finishes analyzing a clip or frame, it calls your result callback with a `StreamInferenceResult`.
+
+```typescript
+onResult: (result) => {
+  if (!result.ok) {
+    console.warn('Inference failed:', result.error)
+    return
+  }
+  console.log(result.result)
+}
+```
+
+## Result Fields
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `result` | `string` | The model's response. Plain text by default, or a JSON string if you set `outputSchema`. |
+| `ok` | `boolean` | Whether the inference succeeded. Always check this before using `result`. |
+| `error` | `string \| null` | Error message if `ok` is `false`. |
+| `finish_reason` | `"stop" \| "length" \| "content_filter" \| null` | Why the model stopped generating. |
+| `inference_latency_ms` | `number` | Time the model spent on inference. |
+| `total_latency_ms` | `number` | End-to-end latency (capture to delivery). |
+| `id` | `string` | Unique result ID. |
+| `stream_id` | `string` | The stream this result belongs to. |
+| `mode` | `"clip" \| "frame"` | Which processing mode produced this result. |
+| `model_name` | `string` | The model that ran this inference. |
+| `model_backend` | `string` | The backend used (typically `"overshoot"`). May be absent. |
+| `prompt` | `string` | The prompt that was active when this result was generated. |
+
+## Finish Reason
+
+The `finish_reason` field tells you why the model stopped:
+
+- **`"stop"`** — The model finished naturally. Output is complete.
+- **`"length"`** — The model hit the `maxOutputTokens` limit. Output is truncated. Consider increasing `maxOutputTokens` or using a longer interval. See [Output Token Limits](/output-tokens) for details on how token budgets are calculated.
+- **`"content_filter"`** — Output was blocked by safety filtering.
+- **`null`** — No finish reason available (usually when `ok` is `false`).
+
+```typescript
+onResult: (result) => {
+  if (result.finish_reason === 'length') {
+    console.warn('Output was truncated — consider increasing maxOutputTokens')
+  }
+}
+```
+
+## Structured Output
+
+By default, `result.result` is plain text. Pass an output schema to get JSON:
+
+```typescript
+const vision = new RealtimeVision({
+  apiKey: 'your-api-key', // Get yours at platform.overshoot.ai/api-keys
+  model: 'Qwen/Qwen3.5-9B',
+  prompt: 'Count the people in the frame',
+  source: { type: 'camera', cameraFacing: 'environment' },
+  outputSchema: {
+    type: 'object',
+    properties: {
+      count: { type: 'number' },
+      description: { type: 'string' }
+    },
+    required: ['count']
+  },
+  onResult: (result) => {
+    if (!result.ok) return
+    const data = JSON.parse(result.result)
+    console.log('People count:', data.count)
+  }
+})
+```
+
+`result.result` is always a string — you need to `JSON.parse()` it yourself.
+
+Use `result.result_json()` to parse the JSON result directly.
+
+If the model can't produce valid JSON matching your schema, `result.ok` will be `false`.
+
+## Memory Between Results
+
+Currently, each inference is independent — the model doesn't remember previous results. We're actively building native persistent memory so the model can maintain context across results. If this is important to your use case, we'd love to hear from you at **founders@overshoot.ai**.
+
+In the meantime, you can track state across results in your callback:
+
+```typescript
+let lastCount = 0
+
+const vision = new RealtimeVision({
+  apiKey: 'your-api-key', // Get yours at platform.overshoot.ai/api-keys
+  model: 'Qwen/Qwen3.5-9B',
+  prompt: 'Count the people',
+  source: { type: 'camera', cameraFacing: 'environment' },
+  outputSchema: {
+    type: 'object',
+    properties: { count: { type: 'number' } },
+    required: ['count']
+  },
+  onResult: (result) => {
+    if (!result.ok) return
+    const data = JSON.parse(result.result)
+    if (data.count !== lastCount) {
+      console.log(`Count changed: ${lastCount} → ${data.count}`)
+      lastCount = data.count
+    }
+  }
+})
+```
+
+============================================================
+Page: /error-handling
+============================================================
+
+# Error Handling
+
+> For SDK-specific error classes and usage patterns, see [JavaScript SDK](/js/error-handling) or [Python SDK](/python/error-handling).
+
+Both SDKs provide typed error classes and error callbacks to help you handle failures gracefully.
+
+## Error Callbacks
+
+Pass an error callback when creating a stream to catch errors during the stream lifecycle:
+
+```typescript
+const vision = new RealtimeVision({
+  apiKey: 'your-api-key', // Get yours at platform.overshoot.ai/api-keys
+  model: 'Qwen/Qwen3.5-9B',
+  prompt: 'Read any visible text',
+  source: { type: 'camera', cameraFacing: 'environment' },
+  onResult: (result) => {
+    console.log(result.result)
+  },
+  onError: (error) => {
+    console.error('Stream error:', error.message)
+
+    if (error.name === 'UnauthorizedError') {
+      // Invalid or revoked API key
+    } else if (error.name === 'NetworkError') {
+      // Connection lost
+    }
+  }
+})
+```
+
+If you don't provide `onError`, errors are logged to the console.
+
+If you don't provide `on_error`, errors are logged to stderr.
+
+## Error Classes
+
+All errors extend `ApiError`, which extends the standard `Error`:
+
+```typescript
+class ApiError extends Error {
+  statusCode?: number
+  requestId?: string
+  details?: any
+}
+```
+
+| Error Class | HTTP Status | When It Happens |
+|-------------|-------------|-----------------|
+| `UnauthorizedError` | 401 | Invalid or revoked API key — get one at [platform.overshoot.ai/api-keys](https://platform.overshoot.ai/api-keys) |
+| `InsufficientCreditsError` | 402 | Insufficient credits — top up at [platform.overshoot.ai](https://platform.overshoot.ai) |
+| `ValidationError` | 400 / 422 | Invalid configuration or parameters (e.g., `clip_length_seconds` out of range, [token rate too high](/output-tokens)) |
+| `NotFoundError` | 404 | Stream not found (e.g., already closed or expired) |
+| `ApiError` (429) | 429 | Too many concurrent streams (max 5 per API key) |
+| `NetworkError` | — | Connection lost, DNS failure, timeout |
+| `ServerError` | 500+ | Server-side error |
+
+## Fatal vs Non-Fatal Errors
+
+**Fatal errors** stop the stream. After a fatal error, you need to create a new stream:
+
+- Keepalive failure (stream lease expired)
+- WebSocket connection error
+- Transport connection loss
+- Server-initiated closure
+- Insufficient credits (402 during keepalive)
+
+**Non-fatal errors** are reported through `onError` but the stream keeps running:
+
+- WebSocket message parse errors
+- Individual inference failures (reported in [result.ok / result.error](/output#result-fields))
+
+## Checking Results for Errors
+
+Individual inference calls can fail without stopping the stream. Always check `result.ok`:
+
+```typescript
+onResult: (result) => {
+  if (!result.ok) {
+    console.warn('Inference failed:', result.error)
+    return
+  }
+  console.log(result.result)
+}
+```
+
+See [Output](/output) for the full result object.
+
+============================================================
+Page: /latency
+============================================================
+
+# Latency & Performance
+
+## What Determines Latency
+
+Two factors have the most impact on how fast you get results:
+
+1. **Output tokens** — the biggest lever. More tokens means more time. If you only need a short answer, cap it with `maxOutputTokens` (JS) or `max_output_tokens` (Python). See [Output Token Limits](/output-tokens).
+
+2. **Input size** — more frames per inference means more to process. Frame mode (single image) is faster than clip mode (multiple frames). Use clip mode only when you need temporal context.
+
+Model size matters, but not in the way you might expect. Some larger models use Mixture of Experts (MoE) architectures that activate only a fraction of their parameters per token, making them faster than smaller dense models. Models are tagged as **fast** or **slow** in the [Playground](https://playground.overshoot.ai).
+
+## How to Optimize
+
+- **Cap output tokens** — a "yes/no" answer doesn't need 128 tokens. Set `maxOutputTokens: 10` and save hundreds of milliseconds.
+- **Use frame mode for static tasks** — OCR, object detection, and document scanning don't need motion context. A single frame is faster than a 6-frame clip.
+- **Increase your interval for longer responses** — a 2s interval allows up to 256 output tokens per request. A 0.5s interval allows only 64. See [Output Token Limits](/output-tokens) for the formula.
+- **Write shorter prompts** — the model reads your prompt on every inference. A concise prompt means less input processing.
+
+## Iterate in the Playground
+
+The [Playground](https://playground.overshoot.ai) shows real-time latency for every result. Use it to:
+
+- Compare models — some larger models are faster than smaller ones
+- Test different prompts — see how prompt length and specificity affect output quality and speed
+- Tune processing parameters — adjust `interval_seconds`, `clip_length_seconds`, and `target_fps` before writing code
+- Find your tradeoff — the right balance of quality and speed depends on your use case
+
+Start in the Playground, then move to the SDK once you know what works.
+
+## Result Interval vs Inference Latency
+
+These are two different things:
+
+- **Inference latency** (`inference_latency_ms` in the result) — how long the model took to process one frame or clip and produce a response. This is the actual model speed.
+- **Result interval** (`delay_seconds` in clip mode, `interval_seconds` in frame mode) — how often you request a new inference. This controls how frequently results arrive.
+
+**Total latency** (`total_latency_ms` in the result) is end-to-end: from frame capture to result delivery, including network time.
+
+If your inference latency is 300ms but your interval is 2s, you'll get a result every 2 seconds — the model is idle between requests. If your interval is 0.3s but inference takes 500ms, results will queue up and arrive as fast as the model can process them.
+
+For most applications, set your interval slightly above your expected inference latency.
+
+============================================================
+Page: /stream-lifecycle
+============================================================
+
+# Stream Lifecycle
+
+Understanding how streams work helps you build reliable applications that handle edge cases properly.
+
+## Overview
+
+```
+start() → Stream Running → stop()
+              ↑                ↓
+          keepalive        cleanup + final charge
+         (automatic)
+```
+
+1. **`vision.start()`** creates the stream on the server, connects to the LiveKit room, opens a WebSocket for results, and starts the keepalive loop.
+2. **While running**, the SDK automatically sends keepalive requests to keep the stream alive and refresh the LiveKit token. Results arrive on the WebSocket.
+3. **`vision.stop()`** closes the stream on the server (triggering a final billing charge), disconnects from LiveKit, closes the WebSocket, and releases media resources.
+
+## Keepalive
+
+Streams have a **45-second TTL**. The SDK automatically sends keepalive requests to renew the lease and refresh the LiveKit token before it expires. You don't need to manage this yourself.
+
+If the keepalive fails (network outage, server error), the stream has up to 45 seconds before the server expires it. If a stream expires, you need to call `stop()` and create a new one.
+
+A 402 error during keepalive means you've run out of credits. This is a terminal error.
+
+> **Note:** Native LiveKit transport handles temporary network disruptions (WiFi to cellular, brief disconnections) automatically. See [Transport & Connectivity](/transport#reliability--reconnection) for details.
+
+### Keepalive Retry Behavior
+
+Both SDKs retry failed keepalive requests before giving up:
+
+- **Retries:** 3 attempts per keepalive cycle
+- **Backoff:** 2 seconds between retries
+
+If you're building on the low-level API directly, implement similar retry logic — a single transient failure shouldn't kill your stream.
+
+## Concurrent Stream Limits
+
+Each API key can run up to **5 concurrent streams**. Get your API key at [platform.overshoot.ai/api-keys](https://platform.overshoot.ai/api-keys). Attempting to create a 6th stream will fail with a 429 error.
+
+```typescript
+// This will fail if you already have 5 streams running
+onError: (error) => {
+  if (error.name === 'ApiError' && error.statusCode === 429) {
+    console.error('Too many concurrent streams — close one first')
+  }
+}
+```
+
+## Billing
+
+Streams are billed **per second of streaming time**, not per inference. The clock starts when you call `start()` and stops when you call `stop()` (or when the stream expires).
+
+- Credits are charged at each keepalive interval and at stream teardown
+- If you run out of credits mid-stream, the next keepalive will fail with a 402 error and the stream will stop
+- Manage your credits at [platform.overshoot.ai](https://platform.overshoot.ai)
+
+## Stream Termination
+
+A stream can end for several reasons:
+
+| Cause | What Happens |
+|-------|-------------|
+| You call `vision.stop()` | Clean shutdown, final charge, resources released |
+| Keepalive expires (45s timeout) | Server closes the stream |
+| Insufficient credits (402) | Keepalive fails, stream stops |
+| Transport connection lost | Connection loss triggers `onError`, stream stops (native transport auto-reconnects in most cases) |
+| User clicks "Stop Sharing" (screen source) | Browser ends the media track, stream stops |
+| Server error | `onError` is called with a `ServerError` |
+
+After any termination, call `stop()` to ensure all local resources (media tracks, WebSocket, LiveKit connection) are cleaned up.
+
+## Helper Methods
+
+```typescript
+vision.isActive()       // boolean
+vision.getStreamId()    // string | null
+vision.getMediaStream() // MediaStream | null
+```
+
+## Displaying a Video Preview
+
+This section applies to the **JavaScript SDK** in a browser environment. Use `getMediaStream()` to show the user what's being streamed:
+
+```typescript
+const vision = new RealtimeVision({ /* ... */ })
+await vision.start()
+
+const videoElement = document.querySelector('video')
+videoElement.srcObject = vision.getMediaStream()
+videoElement.play()
+```
+
+============================================================
+Page: /models
+============================================================
+
+# Models
+
+Overshoot runs models optimized for low-latency real-time inference.
+
+Model availability can change. Use the `/models` endpoint to check current status before starting a stream:
+
+```bash
+curl https://api.overshoot.ai/v0.2/models
+```
+
+See [API Reference](/api-reference#available-models) for status field details.
+
+## Picking a Model
+
+| If you need... | Use | Why |
+|---|---|---|
+| Best overall quality | **Qwen3.5-27B** | Leads on video, coding, instruction following |
+| High-throughput vision | **Qwen3.5-35B-A3B** | Near-27B vision at a fraction of compute (MoE, 3B active) |
+| Strong vision at moderate size | **Qwen3.5-9B** | Beats last-gen 30B on all vision benchmarks |
+| Video understanding at lowest latency | **Qwen3.5-4B** | 96% of 27B's video score at a fraction of the size |
+| OCR and document scanning | **Qwen3.5-2B** | OCR beats models 2x its size, fastest response time |
+
+> For detailed benchmarks and per-model analysis, see our blog post: [Qwen 3.5 on Overshoot](https://blog.overshoot.ai/blog/qwen3.5-on-overshoot).
+
+## Available Models
+
+### Large (27B+)
+- **`Qwen/Qwen3.5-35B-A3B`** — MoE, best for throughput-heavy vision and UI agents
+- **`Qwen/Qwen3.5-27B`** — dense, best all-rounder
+- **`Qwen/Qwen3-VL-32B-Instruct-FP8`**
+- **`Qwen/Qwen3-VL-30B-A3B-Instruct`**
+- **`OpenGVLab/InternVL3_5-30B-A3B`**
+
+### Medium (8-9B)
+- **`Qwen/Qwen3.5-9B`** — recommended starting point for most developers
+- **`Qwen/Qwen3-VL-8B-Instruct`**
+- **`allenai/Molmo2-8B`**
+- **`Kwai-Keye/Keye-VL-1_5-8B`**
+- **`openbmb/MiniCPM-V-4_5`**
+
+### Small (2-4B)
+- **`Qwen/Qwen3.5-4B`** — strong video understanding for its size
+- **`Qwen/Qwen3.5-2B`** — specialist for OCR and document scanning
+- **`Qwen/Qwen3-VL-4B-Instruct`**
+
+## Usage
+
+```typescript
+const vision = new RealtimeVision({
+  apiKey: 'your-api-key', // Get yours at platform.overshoot.ai/api-keys
+  model: 'Qwen/Qwen3.5-9B',
+  prompt: 'Read any visible text',
+  source: { type: 'camera', cameraFacing: 'environment' },
+  onResult: (result) => {
+    console.log(result.result)
+  }
+})
+```
+
+## Thinking Mode
+
+Qwen 3.5 models support thinking mode (`<think>` tags), which allows the model to reason before responding. Thinking mode is disabled by default to ensure real-time performance. If you'd like thinking mode enabled for your use case, [contact us](https://platform.overshoot.ai).
+
+> **Note:** On the 2B and 4B models, thinking mode can produce loops. Non-thinking mode is more reliable for production and actually scores better on OCR tasks.
+
+## Performance Notes
+
+Inference latency is as fast as 200ms. Latency scales slowly with input size (number of frames) and scales quickly with output size (number of output tokens). It does not scale linearly with model size.
+
+> **Tip:** Use `maxOutputTokens` (JS) or `max_output_tokens` (Python) to keep responses short and latency low. See [Output Token Limits](/output-tokens).
+
+============================================================
+Page: /api-reference
+============================================================
+
+# API Reference
+
+The full interactive API reference is available at:
+
+**[api.overshoot.ai/docs](https://api.overshoot.ai/docs)**
+
+## Authentication
+
+All API requests require an API key passed as a Bearer token:
+
+```
+Authorization: Bearer your-api-key
+```
+
+Get your API key at [platform.overshoot.ai/api-keys](https://platform.overshoot.ai/api-keys).
+
+## Base URL
+
+```
+https://api.overshoot.ai/v0.2
+```
+
+## Endpoints
+
+### Create Stream
+
+```
+POST /streams
+```
+
+Creates a new stream and returns connection details.
+
+**Request body:**
+
+```json
+{
+  "mode": "clip",
+  "processing": {
+    "target_fps": 6,
+    "clip_length_seconds": 0.5,
+    "delay_seconds": 0.5
+  },
+  "inference": {
+    "prompt": "Read any visible text",
+    "model": "Qwen/Qwen3.5-9B",
+    "output_schema_json": null,
+    "max_output_tokens": null
+  }
+}
+```
+
+**Source types (optional):**
+- Omit field or `{ type: "native" }` — Native LiveKit transport (default, recommended)
+- `{ type: "webrtc", sdp: "..." }` — Legacy WebRTC offer SDP
+- `{ type: "livekit", url: "wss://...", token: "..." }` — User-managed LiveKit room
+
+See [Transport & Connectivity](/transport) for details on source types.
+
+**Processing (clip mode):**
+- `target_fps` (1-30) — frames per second to sample
+- `clip_length_seconds` (0.1-60) — duration of each clip
+- `delay_seconds` (>0) — time between inferences
+
+**Processing (frame mode):**
+- `interval_seconds` (0.1-60) — time between frame captures
+
+**Inference:**
+- `prompt` — what you want the AI to do
+- `backend` — *(optional)* inference backend. Defaults to `"overshoot"` if omitted.
+- `model` — model identifier
+- `output_schema_json` — optional JSON schema for structured output
+- `max_output_tokens` — optional max tokens per inference request. If omitted, auto-set to the optimal value for your interval. See [Output Token Limits](/output-tokens).
+
+**Response (201) — native transport:**
+
+```json
+{
+  "stream_id": "abc123",
+  "livekit": {
+    "url": "wss://livekit.overshoot.ai",
+    "token": "<client JWT>"
+  },
+  "lease": {
+    "ttl_seconds": 45
+  },
+  "webrtc": null,
+  "turn_servers": null
+}
+```
+
+### Keepalive
+
+```
+POST /streams/{stream_id}/keepalive
+```
+
+Renews the stream lease. Streams expire after 45 seconds without a keepalive. The SDK handles this automatically.
+
+**Response (200):**
+
+```json
+{
+  "status": "ok",
+  "stream_id": "abc123",
+  "ttl_seconds": 45,
+  "credits_remaining_cents": 950,
+  "cost_cents": 0.5,
+  "seconds_charged": 15.0,
+  "livekit_token": "<fresh JWT>"
+}
+```
+
+### Close Stream
+
+```
+DELETE /streams/{stream_id}
+```
+
+Closes the stream, triggers final billing, and releases resources.
+
+**Response (200):**
+
+```json
+{
+  "status": "ok"
+}
+```
+
+### Update Prompt
+
+```
+PATCH /streams/{stream_id}/config/prompt
+```
+
+Updates the inference prompt on a running stream.
+
+**Request body:**
+
+```json
+{
+  "prompt": "Count the number of people"
+}
+```
+
+**Response (200):**
+
+```json
+{
+  "id": "cfg_123",
+  "stream_id": "abc123",
+  "prompt": "Count the number of people",
+  "backend": "overshoot",
+  "model": "Qwen/Qwen3.5-9B",
+  "output_schema_json": null,
+  "created_at": "2026-03-01T00:00:00Z",
+  "updated_at": "2026-03-01T00:01:00Z"
+}
+```
+
+### List Models
+
+```
+GET /models
+```
+
+Returns available models and their current status.
+
+**Response (200):**
+
+```json
+[
+  {
+    "model": "Qwen/Qwen3.5-9B",
+    "ready": true,
+    "status": "ready"
+  }
+]
+```
+
+| Status | `ready` | Meaning |
+|--------|---------|---------|
+| `ready` | `true` | Healthy, performing well |
+| `degraded` | `true` | Near capacity, expect higher latency |
+| `saturated` | `false` | At capacity, will reject new streams |
+| `unavailable` | `false` | Endpoint not reachable |
+
+### WebSocket — Stream Results
+
+```
+WS /ws/streams/{stream_id}
+```
+
+Receives inference results in real-time. After connecting, send your API key as the first message:
+
+```json
+{"api_key": "your-api-key"}
+```
+
+Each subsequent message is a `StreamInferenceResult`:
+
+```json
+{
+  "id": "res_123",
+  "stream_id": "abc123",
+  "mode": "clip",
+  "model_backend": "overshoot",
+  "model_name": "Qwen/Qwen3.5-9B",
+  "prompt": "Read any visible text",
+  "result": "Hello World",
+  "inference_latency_ms": 142.5,
+  "total_latency_ms": 285.3,
+  "ok": true,
+  "error": null,
+  "finish_reason": "stop"
+}
+```
+
+**Close codes:**
+- `1008` — Authentication failed
+- `1001` — Stream ended (server-initiated)
+
+============================================================
+Page: /output-tokens
+============================================================
+
+# Output Token Limits
+
+## TL;DR
+
+- **Most users don't need to set `maxOutputTokens`** — the system picks the optimal value automatically based on your processing interval.
+- The default limit is **128 effective tokens/second** per stream. If you need more, reach out at **founders@overshoot.ai** and we'll increase it.
+- Longer intervals = more tokens per request. A 2s interval allows up to 256 tokens per response.
+- Set once at stream creation — cannot be changed mid-stream.
+- Does not affect billing. Billing is based on stream duration, not token output.
+
+## How It Works
+
+The `maxOutputTokens` parameter controls how many tokens the model can produce for each individual inference request. The system validates this against your stream's request rate:
+
+```
+effective_tokens_per_second = maxOutputTokens / interval
+```
+
+Where `interval` is `delay_seconds` (clip mode) or `interval_seconds` (frame mode). This value must not exceed **128 tok/s**.
+
+### If You Don't Set `maxOutputTokens`
+
+The system automatically picks the highest value that fits within the rate limit:
+
+```
+maxOutputTokens = floor(128 × interval)
+```
+
+This is the recommended approach for most users — you get the maximum possible output length for your chosen interval without doing any math.
+
+### If You Set `maxOutputTokens` Explicitly
+
+The API validates your value. If it would exceed the rate limit, the request is rejected with **HTTP 422**:
+
+```
+Effective output token rate (150.0 tok/s) exceeds maximum of 128 tok/s.
+max_output_tokens (300) / interval (2s) must be <= 128.
+Reduce max_output_tokens to at most 256.
+```
+
+The error message is self-documenting — it shows the math and tells you the maximum allowed value.
+
+## The Formula
+
+| Term | Definition |
+|------|-----------|
+| `maxOutputTokens` | Max tokens per single inference request |
+| `requests_per_second` | `1 / delay_seconds` (clip) or `1 / interval_seconds` (frame) |
+| `effective_tokens_per_second` | `maxOutputTokens × requests_per_second` |
+
+**Constraint:** `effective_tokens_per_second ≤ 128`
+
+## Quick Reference
+
+| Mode | Interval | Requests/sec | Auto-defaulted `maxOutputTokens` |
+|------|----------|-------------|----------------------------------|
+| Clip | 0.5s delay | 2 | 64 |
+| Clip | 1.0s delay | 1 | 128 |
+| Clip | 5.0s delay | 0.2 | 640 |
+| Frame | 0.2s interval | 5 | 25 |
+| Frame | 0.5s interval | 2 | 64 |
+| Frame | 1.0s interval | 1 | 128 |
+| Frame | 2.0s interval | 0.5 | 256 |
+
+> **Key insight:** Longer intervals = more tokens per request. If you need longer model responses, increase your processing interval.
+
+## Examples
+
+### Auto-default (recommended)
+
+```typescript
+const vision = new RealtimeVision({
+  apiKey: 'your-api-key',
+  model: 'Qwen/Qwen3.5-9B',
+  prompt: 'Describe what you see',
+  source: { type: 'camera', cameraFacing: 'environment' },
+  mode: 'frame',
+  frameProcessing: { interval_seconds: 2 },
+  onResult: (result) => {
+    console.log(result.result)
+  }
+})
+// maxOutputTokens auto-set to 256 (floor(128 × 2))
+```
+
+### Explicit value — accepted
+
+```typescript
+const vision = new RealtimeVision({
+  apiKey: 'your-api-key',
+  model: 'Qwen/Qwen3.5-9B',
+  prompt: 'Is there a person? Answer yes or no.',
+  source: { type: 'camera', cameraFacing: 'environment' },
+  mode: 'frame',
+  frameProcessing: { interval_seconds: 2 },
+  maxOutputTokens: 200,  // 200 / 2 = 100 tok/s ≤ 128 ✓
+  onResult: (result) => {
+    console.log(result.result)
+  }
+})
+```
+
+### Explicit value — rejected
+
+```typescript
+const vision = new RealtimeVision({
+  apiKey: 'your-api-key',
+  model: 'Qwen/Qwen3.5-9B',
+  prompt: 'Describe everything in detail',
+  source: { type: 'camera', cameraFacing: 'environment' },
+  mode: 'frame',
+  frameProcessing: { interval_seconds: 2 },
+  maxOutputTokens: 300,  // 300 / 2 = 150 tok/s > 128 ✗ → 422 error
+  onResult: (result) => {
+    console.log(result.result)
+  }
+})
+// Error: Reduce max_output_tokens to at most 256
+```
+
+## Detecting Truncation
+
+When the model's response exceeds `maxOutputTokens`, it gets cut off. You can detect this via the `finish_reason` field:
+
+```typescript
+onResult: (result) => {
+  if (result.finish_reason === 'length') {
+    console.warn('Output was truncated')
+    // Consider increasing maxOutputTokens or using a longer interval
+  }
+}
+```
+
+See [Output — Finish Reason](/output#finish-reason) for all possible values.
+
+============================================================
+Page: /transport
+============================================================
+
+# Transport & Connectivity
+
+Overshoot uses **LiveKit** as its default transport layer. When you create a stream, the server sets up a LiveKit room and gives you a URL and token to connect — no SDP, no TURN servers, no ICE candidates to manage.
+
+## Source Types
+
+There are three ways to send video to Overshoot:
+
+| Source | API field | Who manages transport? | When to use |
+|--------|-----------|----------------------|-------------|
+| **Native** (default) | Omit `source`, or `{ type: "native" }` | Server creates LiveKit room + tokens | Most use cases — simplest option |
+| **WebRTC** (legacy) | `{ type: "webrtc", sdp: "..." }` | Client does WebRTC handshake | Legacy clients, backwards compatibility |
+| **LiveKit** (user-managed) | `{ type: "livekit", url: "...", token: "..." }` | User provides their own LiveKit room | Advanced users with their own LiveKit infrastructure |
+
+> **Recommendation:** Use native transport (the default). It's simpler, more reliable, and requires no transport configuration.
+
+### Native Transport
+
+The default. Just create a stream without a `source` field:
+
+```json
+POST /streams
+
+{
+  "mode": "frame",
+  "processing": { "interval_seconds": 2.0 },
+  "inference": {
+    "prompt": "Describe what you see",
+    "model": "Qwen/Qwen3.5-9B"
+  }
+}
+```
+
+The response includes a LiveKit URL and token:
+
+```json
+{
+  "stream_id": "abc-123",
+  "livekit": {
+    "url": "wss://livekit.overshoot.ai",
+    "token": "<client JWT>"
+  },
+  "lease": { "ttl_seconds": 45 },
+  "webrtc": null,
+  "turn_servers": null
+}
+```
+
+Connect to the LiveKit room and publish your video track — that's it.
+
+### WebRTC (Legacy)
+
+The original transport. You create a WebRTC offer SDP locally and send it in the request:
+
+```json
+{
+  "source": { "type": "webrtc", "sdp": "v=0\r\n..." },
+  ...
+}
+```
+
+The response includes an SDP answer and TURN server credentials. You complete the WebRTC handshake yourself.
+
+> **Note:** WebRTC streams don't support automatic reconnection or deploy resilience. Consider migrating to native transport.
+
+### User-Managed LiveKit
+
+For advanced users who run their own LiveKit infrastructure:
+
+```json
+{
+  "source": {
+    "type": "livekit",
+    "url": "wss://your-livekit-server.example.com",
+    "token": "your-livekit-token"
+  },
+  ...
+}
+```
+
+You're responsible for room creation, token generation, and publishing video.
+
+## SDK Integration
+
+If you're using the Overshoot SDK, **you don't need to think about transport at all**. Both SDKs use native transport by default:
+
+```typescript
+const vision = new RealtimeVision({
+  apiKey: 'your-api-key',
+  model: 'Qwen/Qwen3.5-9B',
+  prompt: 'Describe what you see',
+  source: { type: 'camera', cameraFacing: 'environment' },
+  onResult: (result) => console.log(result.result)
+})
+
+await vision.start()
+// SDK automatically: creates stream -> connects to LiveKit -> publishes video -> handles keepalive + token refresh
+```
+
+## Manual Integration (Without SDK)
+
+If you're integrating directly with the API:
+
+1. **Create stream** — `POST /streams` (no source field)
+2. **Connect to LiveKit** — use the `livekit-client` SDK with the returned URL and token
+3. **Publish video** — publish your video track to the room
+4. **Receive results** — connect to `WS /ws/streams/{stream_id}` as usual
+5. **Keepalive** — send keepalives as normal; each response includes a fresh `livekit_token`
+
+```javascript
+
+// 1. Create stream
+const res = await fetch('https://api.overshoot.ai/v0.2/streams', {
+  method: 'POST',
+  headers: {
+    'Authorization': 'Bearer your-api-key',
+    'Content-Type': 'application/json'
+  },
+  body: JSON.stringify({
+    mode: 'frame',
+    processing: { interval_seconds: 2.0 },
+    inference: {
+      prompt: 'Describe what you see',
+      model: 'Qwen/Qwen3.5-9B'
+    }
+  })
+})
+const { stream_id, livekit } = await res.json()
+
+// 2. Connect to LiveKit room
+const room = new Room({ adaptiveStream: false, dynacast: false })
+await room.connect(livekit.url, livekit.token)
+
+// 3. Publish video
+const stream = await navigator.mediaDevices.getUserMedia({ video: true })
+const videoTrack = stream.getVideoTracks()[0]
+await room.localParticipant.publishTrack(videoTrack, {
+  source: Track.Source.Camera,
+  simulcast: false,
+})
+
+// 4. Connect WebSocket for results (same as before)
+// 5. Send keepalives — store the fresh livekit_token from each response
+```
+
+## Token Lifecycle
+
+Native streams use short-lived LiveKit tokens:
+
+- **Initial token**: Returned in the `POST /streams` response, 5-minute TTL
+- **Refreshed tokens**: Each keepalive response includes a fresh `livekit_token`
+- Tokens are always refreshed well before they expire via the regular keepalive cycle
+
+The SDK handles token refresh automatically. If you're integrating manually, store the fresh token from each keepalive response — `livekit-client` will use it when it needs to reconnect internally.
+
+## Reliability & Reconnection
+
+Native transport provides built-in reliability features:
+
+### Automatic Reconnection
+
+Network transitions (WiFi to cellular), temporary disconnections, and ICE restarts are handled automatically. You don't need to implement any reconnection logic.
+
+### Deploy Resilience
+
+Native streams survive server-side deploys with zero disruption to the client:
+
+- Your client stays connected to the LiveKit room throughout the deploy
+- On the next keepalive, the server automatically recovers and resumes inference
+- No action needed on the client side
+
+This only works for native streams. Legacy WebRTC streams do not survive server restarts.
+
+### Automatic Cleanup
+
+If a client disconnects without calling `stop()`, resources are cleaned up automatically.
+
+## Comparison
+
+| Feature | Native (default) | WebRTC (legacy) | LiveKit (user-managed) |
+|---------|-----------------|-----------------|----------------------|
+| Setup complexity | Minimal | SDP + ICE + TURN | Requires own LiveKit infra |
+| Automatic reconnection | Yes | No | Depends on your setup |
+| Survives server deploys | Yes | No | Depends on your setup |
+| Token refresh | Automatic via keepalive | N/A | You manage tokens |
+| LiveKit account needed | No | No | Yes |

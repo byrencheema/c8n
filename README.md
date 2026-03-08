@@ -1,36 +1,57 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+<p align="center">
+  <img src="public/logo.png" alt="c8n" width="120" />
+</p>
 
-## Getting Started
+<h1 align="center">c8n</h1>
 
-First, run the development server:
+<p align="center">Visual workflow automation powered by camera feeds. Wire up camera sources to AI vision models, set detection conditions, and trigger actions — all through a node-based editor.</p>
+
+**Camera → Detect → Act**
+
+## How It Works
+
+Build workflows by connecting three types of nodes:
+
+1. **Source** — webcam or video file input
+2. **Detection** — define a prompt, pick a vision model, set a structured output schema and trigger condition
+3. **Action** — fire when the condition is met (browser alert, email, Slack, webhook, or file log)
+
+The engine streams frames from each source to [Overshoot](https://overshoot.ai) vision models, evaluates your condition against the structured response, and executes connected actions on match.
+
+## Setup
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
+bun install
+```
+
+Create a `.env` file:
+
+```
+NEXT_PUBLIC_OVERSHOOT_API_KEY=your_overshoot_api_key
+```
+
+```bash
 bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Stack
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- Next.js 16 (App Router)
+- React Flow for the node editor
+- Overshoot JS SDK for real-time vision
+- Zustand for state
+- Tailwind CSS v4
 
-## Learn More
+## Actions
 
-To learn more about Next.js, take a look at the following resources:
+| Type | Config Required |
+|------|----------------|
+| Browser Alert | None |
+| Log to File | Filename |
+| Email | Recipient, subject, body (uses Resend) |
+| Slack | Webhook URL |
+| Webhook | URL, method, headers, body |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+All action templates support `{{result}}` interpolation with the detection output.
